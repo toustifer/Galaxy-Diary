@@ -1,0 +1,13 @@
+:root {
+  font-family: "Space Grotesk", "Inter", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+  --background: #030712;
+  --card: #0f172a;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #f2a65a;
+  --accent-strong: #ffeeaa;
+  --border: rgba(255, 255, 255, 0.08);
+  --radius: 18px;
+  --transition: 200ms ease;
+}

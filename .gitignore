@@ -1,0 +1,12 @@
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+.superpowers/
+
+client/node_modules/
+client/dist/
+client/test-results/
+client/.run/
+
