@@ -140,6 +140,59 @@ describe("GalaxyView", () => {
     expect(screen.getByTestId("galaxy-locked-label")).toHaveTextContent("2026/05/10 00:00");
   });
 
+  it("shows a hand pose badge near the palm centroid when telemetry has a known pose", () => {
+    render(
+      <GalaxyView
+        entries={entries}
+        gestureTelemetry={{
+          source: "mediapipe",
+          state: "tracking",
+          pose: "pinch",
+          at: Date.now(),
+          landmarks: Array.from({ length: 21 }, (_, index) => ({
+            x: 0.2 + index * 0.01,
+            y: 0.15 + index * 0.01
+          }))
+        }}
+      />
+    );
+
+    expect(screen.getByTestId("galaxy-hand-pose-label")).toHaveTextContent("捏合 · tracking");
+  });
+
+  it("shows unknown detecting text when a hand is present without a mapped pose", () => {
+    render(
+      <GalaxyView
+        entries={entries}
+        gestureTelemetry={{
+          source: "mediapipe",
+          state: "tracking",
+          at: Date.now(),
+          landmarks: Array.from({ length: 21 }, () => ({ x: 0.4, y: 0.35 }))
+        }}
+      />
+    );
+
+    expect(screen.getByTestId("galaxy-hand-pose-label")).toHaveTextContent("未知 · detecting");
+  });
+
+  it("hides the hand pose badge when no hand is present", () => {
+    render(
+      <GalaxyView
+        entries={entries}
+        gestureTelemetry={{
+          source: "mediapipe",
+          state: "no-hand",
+          pose: "pinch",
+          at: Date.now(),
+          landmarks: []
+        }}
+      />
+    );
+
+    expect(screen.queryByTestId("galaxy-hand-pose-label")).not.toBeInTheDocument();
+  });
+
   it("shows opened artifact content without hiding the camera layer", () => {
     render(
       <GalaxyView

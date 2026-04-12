@@ -482,6 +482,28 @@ body {
   color: rgba(191, 219, 254, 0.86);
 }
 
+.galaxy-view__hand-pose-label {
+  position: absolute;
+  z-index: 5;
+  transform: translate(14px, -118%);
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(8, 15, 32, 0.56);
+  border: 1px solid rgba(248, 250, 252, 0.12);
+  color: rgba(255, 248, 235, 0.94);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  box-shadow:
+    0 10px 24px rgba(2, 6, 23, 0.26),
+    0 0 18px rgba(250, 204, 21, 0.08);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
 .galaxy-view__draft-layer {
   position: absolute;
   inset: 0;

@@ -13,6 +13,7 @@ import {
   supportsCameraAccess
 } from "../seal/gesture/cameraStream";
 import type { GestureTelemetry } from "../seal/gesture/gestureEngine";
+import { formatPoseTrackingLabel } from "../seal/gesture/poseLabel";
 import type { GalaxyMode } from "./experienceFlow";
 
 type GalaxyViewProps = {
@@ -70,6 +71,29 @@ function formatLockedLabelTime(iso: string): string {
   const hours = `${date.getUTCHours()}`.padStart(2, "0");
   const minutes = `${date.getUTCMinutes()}`.padStart(2, "0");
   return `${year}/${month}/${day} ${hours}:${minutes}`;
+}
+
+function getPalmCentroidPercent(telemetry: GestureTelemetry | null): { left: number; top: number } | null {
+  if (!telemetry?.landmarks?.length || telemetry.state === "no-hand") {
+    return null;
+  }
+
+  const palmIndexes = [0, 5, 9, 13, 17];
+  const points = palmIndexes
+    .map((index) => telemetry.landmarks?.[index])
+    .filter((point): point is NonNullable<GestureTelemetry["landmarks"]>[number] => Boolean(point));
+
+  if (!points.length) {
+    return null;
+  }
+
+  const averageX = points.reduce((sum, point) => sum + point.x, 0) / points.length;
+  const averageY = points.reduce((sum, point) => sum + point.y, 0) / points.length;
+
+  return {
+    left: (1 - averageX) * 100,
+    top: averageY * 100
+  };
 }
 
 export function GalaxyView({
@@ -177,6 +201,10 @@ export function GalaxyView({
   const lockedStar =
     mode !== "opened" ? stars.find((star) => star.id === lockedEntryId) ?? null : null;
   const openedStar = stars.find((star) => star.id === openedEntryId) ?? null;
+  const handPoseLabelPosition = getPalmCentroidPercent(gestureTelemetry);
+  const handPoseLabelText = handPoseLabelPosition
+    ? formatPoseTrackingLabel(gestureTelemetry?.pose)
+    : null;
   const stageTargetSelectionVisible =
     mode === "type-selection" || mode === "target-preview" || mode === "transforming";
 
@@ -303,6 +331,18 @@ export function GalaxyView({
           >
             <strong>{lockedStar.title}</strong>
             <span>{formatLockedLabelTime(lockedStar.reopenAt)}</span>
+          </div>
+        )}
+        {handPoseLabelPosition && handPoseLabelText && (
+          <div
+            className="galaxy-view__hand-pose-label"
+            data-testid="galaxy-hand-pose-label"
+            style={{
+              left: `${handPoseLabelPosition.left}%`,
+              top: `${handPoseLabelPosition.top}%`
+            }}
+          >
+            {handPoseLabelText}
           </div>
         )}
         {stageTargetSelectionVisible && (
