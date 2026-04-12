@@ -17,6 +17,18 @@ describe("threeGalaxyPhysics", () => {
     expect(nearest?.id).toBe("alpha");
   });
 
+  it("still finds the nearest artifact when artifacts follow the S-curve spine", () => {
+    const curvedArtifacts = [
+      { id: "oldest", x: 96, y: 212, kind: "diary-star" as const },
+      { id: "middle", x: 360, y: 122, kind: "diary-star" as const },
+      { id: "newest", x: 648, y: 238, kind: "future-comet" as const }
+    ];
+
+    const nearest = findNearestArtifact(curvedArtifacts, { x: 350, y: 128 });
+
+    expect(nearest?.id).toBe("middle");
+  });
+
   it("pushes an artifact away from the fingertip inside the repulsion radius", () => {
     const state = createArtifactRestState(artifacts);
     const next = updateArtifactRepulsion(

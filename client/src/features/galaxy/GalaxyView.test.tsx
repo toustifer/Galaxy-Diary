@@ -2,6 +2,11 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { MemoryEntry } from "../../domain/memoryEntry";
 import { GalaxyView } from "./GalaxyView";
+import {
+  GALAXY_STAGE_HEIGHT,
+  GALAXY_STAGE_WIDTH,
+  mapEntriesToStars
+} from "./layout";
 
 describe("GalaxyView", () => {
   const entries: MemoryEntry[] = [
@@ -29,12 +34,48 @@ describe("GalaxyView", () => {
     }
   ];
 
+  const entriesOutOfOrderByCreatedAt: MemoryEntry[] = [
+    {
+      id: "newest",
+      artifactKind: "future-comet",
+      createdAt: "2026-04-12T00:00:00.000Z",
+      rawTranscript: "Newest transcript",
+      memoryTitle: "Newest memory",
+      emotionTag: "calm",
+      futureMessage: "Future newest",
+      reopenAt: "2026-05-12T00:00:00.000Z",
+      sealedByGesture: false
+    },
+    {
+      id: "oldest",
+      artifactKind: "diary-star",
+      createdAt: "2026-04-10T00:00:00.000Z",
+      rawTranscript: "Oldest transcript",
+      memoryTitle: "Oldest memory",
+      emotionTag: "warm",
+      futureMessage: "Future oldest",
+      reopenAt: "2026-05-10T00:00:00.000Z",
+      sealedByGesture: true
+    },
+    {
+      id: "middle",
+      artifactKind: "diary-star",
+      createdAt: "2026-04-11T00:00:00.000Z",
+      rawTranscript: "Middle transcript",
+      memoryTitle: "Middle memory",
+      emotionTag: "reflective",
+      futureMessage: "Future middle",
+      reopenAt: "2026-05-11T00:00:00.000Z",
+      sealedByGesture: true
+    }
+  ];
+
   it("renders stars and detail panel", () => {
     render(<GalaxyView entries={entries as any} />);
     expect(screen.getByTestId("screen-galaxy")).toBeInTheDocument();
     expect(screen.getByTestId("galaxy-camera-video")).toBeInTheDocument();
     expect(screen.getByTestId("galaxy-three-layer")).toBeInTheDocument();
-    expect(screen.getByText("Alpha star")).toBeInTheDocument();
+    expect(screen.getByText("Beta star")).toBeInTheDocument();
     expect(screen.getByTestId("timeline-replay")).toBeInTheDocument();
     expect(screen.getByTestId("galaxy-draft-hint")).toHaveTextContent("你的文字会像字幕一样漂浮在银河里。");
   });
@@ -127,6 +168,21 @@ describe("GalaxyView", () => {
     expect(screen.getByTestId("artifact-beta")).toHaveAttribute("data-kind", "future-comet");
   });
 
+  it("renders artifact hit targets from the sorted S-curve layout", () => {
+    const mappedStars = mapEntriesToStars(entriesOutOfOrderByCreatedAt);
+
+    render(<GalaxyView entries={entriesOutOfOrderByCreatedAt} mode="browsing" />);
+
+    expect(mappedStars.map((star) => star.id)).toEqual(["oldest", "middle", "newest"]);
+
+    mappedStars.forEach((star) => {
+      expect(screen.getByTestId(`artifact-${star.id}`)).toHaveStyle({
+        left: `${(star.x / GALAXY_STAGE_WIDTH) * 100}%`,
+        top: `${(star.y / GALAXY_STAGE_HEIGHT) * 100}%`
+      });
+    });
+  });
+
   it("shows a floating label beside the locked artifact", () => {
     render(
       <GalaxyView
@@ -138,6 +194,25 @@ describe("GalaxyView", () => {
 
     expect(screen.getByTestId("galaxy-locked-label")).toHaveTextContent("Alpha star");
     expect(screen.getByTestId("galaxy-locked-label")).toHaveTextContent("2026/05/10 00:00");
+  });
+
+  it("keeps the locked label anchored to the locked artifact after S-curve remapping", () => {
+    render(
+      <GalaxyView
+        entries={entriesOutOfOrderByCreatedAt}
+        mode="browsing"
+        lockedEntryId="middle"
+      />
+    );
+
+    const lockedLabel = screen.getByTestId("galaxy-locked-label");
+    const lockedArtifact = screen.getByTestId("artifact-middle");
+
+    expect(lockedLabel).toHaveTextContent("Middle memory");
+    expect(lockedLabel).toHaveStyle({
+      left: lockedArtifact.style.left,
+      top: lockedArtifact.style.top
+    });
   });
 
   it("shows a hand pose badge near the palm centroid when telemetry has a known pose", () => {
@@ -209,6 +284,12 @@ describe("GalaxyView", () => {
 
   it("reports the nearest artifact while pointing", () => {
     const onHighlightedEntryChange = vi.fn();
+    const alphaStar = mapEntriesToStars(entries).find((star) => star.id === "alpha");
+
+    if (!alphaStar) {
+      throw new Error("expected alpha star to exist in test fixture");
+    }
+
     render(
       <GalaxyView
         entries={entries}
@@ -219,7 +300,10 @@ describe("GalaxyView", () => {
           state: "tracking",
           pose: "pointing",
           at: Date.now(),
-          landmarks: Array.from({ length: 21 }, () => ({ x: 0.92, y: 0.34 }))
+          landmarks: Array.from({ length: 21 }, (_, index) => ({
+            x: index === 8 ? 1 - alphaStar.x / GALAXY_STAGE_WIDTH : 0.5,
+            y: index === 8 ? alphaStar.y / GALAXY_STAGE_HEIGHT : 0.5
+          }))
         }}
       />
     );

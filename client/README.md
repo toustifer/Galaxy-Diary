@@ -1,5 +1,10 @@
 # Time Capsule Galaxy Demo Runbook
 
+Related docs:
+
+- [Configuration](../docs/configuration.md)
+- [Tutorial](../docs/tutorial.md)
+
 ## Local setup
 
 1. `cd client`

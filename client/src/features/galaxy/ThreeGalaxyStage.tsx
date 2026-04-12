@@ -303,16 +303,9 @@ function disposeArtifactVisual(
 
 function createBackgroundDust(texture: THREE.Texture) {
   const geometry = new THREE.BufferGeometry();
-  const positions: number[] = [];
-  for (let index = 0; index < 180; index += 1) {
-    const x = (Math.random() - 0.5) * GALAXY_STAGE_WIDTH;
-    const y = (Math.random() - 0.5) * GALAXY_STAGE_HEIGHT;
-    const z = -4 - Math.random() * 2;
-    positions.push(x, y, z);
-  }
   geometry.setAttribute(
     "position",
-    new THREE.Float32BufferAttribute(positions, 3)
+    new THREE.Float32BufferAttribute(new Float32Array(180 * 3), 3)
   );
 
   const material = new THREE.PointsMaterial({
@@ -330,6 +323,77 @@ function createBackgroundDust(texture: THREE.Texture) {
     material,
     points: new THREE.Points(geometry, material)
   };
+}
+
+function buildSpineCurve(
+  artifacts: StageArtifactNode[]
+): THREE.CatmullRomCurve3 | null {
+  if (artifacts.length < 2) {
+    return null;
+  }
+
+  return new THREE.CatmullRomCurve3(
+    artifacts.map((artifact) => {
+      const point = toScenePosition(artifact.x, artifact.y);
+      return new THREE.Vector3(point.x, point.y, -8);
+    })
+  );
+}
+
+function syncBackgroundDust(
+  geometry: THREE.BufferGeometry,
+  artifacts: StageArtifactNode[]
+) {
+  const positions = geometry.getAttribute("position");
+  if (!(positions instanceof THREE.BufferAttribute)) {
+    return;
+  }
+
+  const curve = buildSpineCurve(artifacts);
+  if (!curve) {
+    for (let index = 0; index < positions.count; index += 1) {
+      positions.setXYZ(index, 0, 0, -8);
+    }
+    positions.needsUpdate = true;
+    return;
+  }
+
+  for (let index = 0; index < positions.count; index += 1) {
+    const t = positions.count === 1 ? 0.5 : index / (positions.count - 1);
+    const point = curve.getPoint(t);
+    const tangent = curve.getTangent(t).normalize();
+    const normalOffset = ((index % 5) - 2) * 6;
+    const depthOffset = (index % 3) * -0.35;
+    positions.setXYZ(
+      index,
+      point.x - tangent.y * normalOffset,
+      point.y + tangent.x * normalOffset,
+      point.z + depthOffset
+    );
+  }
+
+  positions.needsUpdate = true;
+}
+
+function syncPathLine(
+  geometry: THREE.BufferGeometry,
+  artifacts: StageArtifactNode[]
+) {
+  const neighborPoints = artifacts.flatMap((artifact, index) => {
+    if (index === artifacts.length - 1) {
+      return [];
+    }
+
+    const start = toScenePosition(artifact.x, artifact.y);
+    const end = toScenePosition(artifacts[index + 1].x, artifacts[index + 1].y);
+
+    return [
+      new THREE.Vector3(start.x, start.y, -6),
+      new THREE.Vector3(end.x, end.y, -6)
+    ];
+  });
+
+  geometry.setFromPoints(neighborPoints);
 }
 
 function toArtifactPoints(artifacts: StageArtifactNode[]): ArtifactPoint[] {
@@ -468,6 +532,18 @@ export function ThreeGalaxyStage({
     const backgroundDust = createBackgroundDust(artifactTextures.dust);
     backgroundDust.points.position.z = -4;
     scene.add(backgroundDust.points);
+    const pathLineMaterial = new THREE.LineBasicMaterial({
+      color: "#7dd3fc",
+      transparent: true,
+      opacity: 0.18,
+      blending: THREE.AdditiveBlending,
+      depthTest: false
+    });
+    const pathLine = new THREE.LineSegments(
+      new THREE.BufferGeometry(),
+      pathLineMaterial
+    );
+    scene.add(pathLine);
     const artifactVisuals = new Map<string, ArtifactObjects>();
 
     const tipObjects: TipObjects[] = FINGERTIP_INDICES.map((_, tipIndex) => {
@@ -552,12 +628,20 @@ export function ThreeGalaxyStage({
         existing.baseX = artifact.x;
         existing.baseY = artifact.y;
       });
+
+      syncBackgroundDust(backgroundDust.geometry, artifactsRef.current);
+      syncPathLine(pathLine.geometry, artifactsRef.current);
     };
 
     let frameId = 0;
     const animate = () => {
       const artifactPoints = toArtifactPoints(artifactsRef.current);
       syncArtifacts();
+      const emphasized = Boolean(
+        lockedArtifactIdRef.current || activeArtifactIdRef.current
+      );
+      backgroundDust.material.opacity = emphasized ? 0.34 : 0.22;
+      pathLineMaterial.opacity = emphasized ? 0.3 : 0.18;
       motionStateRef.current = reconcileMotionState(
         motionStateRef.current,
         artifactsRef.current
@@ -700,6 +784,8 @@ export function ThreeGalaxyStage({
       artifactVisuals.forEach((artifact) =>
         disposeArtifactVisual(scene, artifact)
       );
+      pathLine.geometry.dispose();
+      pathLineMaterial.dispose();
       backgroundDust.geometry.dispose();
       backgroundDust.material.dispose();
       coolTexture.dispose();
