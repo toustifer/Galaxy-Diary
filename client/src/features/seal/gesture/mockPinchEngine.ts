@@ -15,6 +15,7 @@ export class MockPinchEngine implements GestureEngine {
     onTelemetry?.({
       source: "fallback",
       state: "fallback",
+      pose: "unknown",
       detail: "Keyboard fallback active. Press G to simulate pinch.",
       at: Date.now()
     });
@@ -23,6 +24,7 @@ export class MockPinchEngine implements GestureEngine {
         onTelemetry?.({
           source: "fallback",
           state: "pinch-detected",
+          pose: "pinch",
           detail: "Keyboard fallback pinch detected.",
           at: Date.now()
         });

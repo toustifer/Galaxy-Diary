@@ -32,6 +32,15 @@ function formatTelemetryState(state: GestureTelemetry["state"]): string {
   return "回退模式";
 }
 
+function formatTelemetryPose(pose?: GestureTelemetry["pose"]): string {
+  if (pose === "pinch") return "捏合";
+  if (pose === "thumbs-up") return "竖起拇指";
+  if (pose === "open-palm") return "张开手掌";
+  if (pose === "v-sign") return "V 手势";
+  if (pose === "pointing") return "单指指向";
+  return "未知";
+}
+
 export function GestureDebugPanel({ telemetry, logs, onClose }: GestureDebugPanelProps) {
   const lastUpdatedAt = telemetry?.at ? new Date(telemetry.at) : null;
   const lastUpdatedLabel = lastUpdatedAt ? lastUpdatedAt.toLocaleTimeString() : "无";
@@ -45,6 +54,7 @@ export function GestureDebugPanel({ telemetry, logs, onClose }: GestureDebugPane
       <div className="gesture-debug__metrics">
         <p>来源：{telemetry?.source === "mediapipe" ? "MediaPipe" : telemetry ? "回退" : "未启动"}</p>
         <p>状态：{telemetry ? formatTelemetryState(telemetry.state) : "无数据"}</p>
+        <p>姿态：{telemetry ? formatTelemetryPose(telemetry.pose) : "无数据"}</p>
         <p>最近更新：{lastUpdatedLabel}</p>
         <p>捏合距离：{typeof telemetry?.pinchDistance === "number" ? telemetry.pinchDistance.toFixed(4) : "-"}</p>
         <p>详情：{telemetry?.detail ?? "—"}</p>

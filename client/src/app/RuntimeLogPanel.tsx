@@ -11,15 +11,19 @@ type RuntimeLogPanelProps = {
   logs: RuntimeLogEntry[];
   onClose: () => void;
   onClear: () => void;
+  variant?: "floating" | "drawer";
 };
 
 function formatTime(timestamp: number): string {
   return new Date(timestamp).toLocaleTimeString();
 }
 
-export function RuntimeLogPanel({ logs, onClose, onClear }: RuntimeLogPanelProps) {
+export function RuntimeLogPanel({ logs, onClose, onClear, variant = "floating" }: RuntimeLogPanelProps) {
   return (
-    <aside className="runtime-log-panel" data-testid="runtime-log-panel">
+    <aside
+      className={`runtime-log-panel runtime-log-panel--${variant}`}
+      data-testid={variant === "drawer" ? "runtime-log-panel-drawer" : "runtime-log-panel"}
+    >
       <div className="runtime-log-panel__header">
         <h3>运行日志</h3>
         <div className="runtime-log-panel__actions">

@@ -7,32 +7,33 @@ import {
   subscribeGestureTelemetry
 } from "./gesture/sharedGestureHub";
 
+export type GestureDiagnosticsSnapshot = {
+  enabled: boolean;
+  status: string;
+  poseLabel: string;
+  telemetrySummary: string;
+  detail: string;
+  landmarkCount: number;
+};
+
 type GestureShowcaseProps = {
   onStatusChange?: (status: string, detail?: string) => void;
   onTelemetry?: (telemetry: GestureTelemetry) => void;
   onPinchDetected?: () => void;
   onOpenPalmHold?: () => void;
+  onDiagnosticsChange?: (snapshot: GestureDiagnosticsSnapshot) => void;
+  showDiagnostics?: boolean;
 };
 
-function isFingerExtended(
-  landmarks: NonNullable<GestureTelemetry["landmarks"]>,
-  tip: number,
-  pip: number
-): boolean {
-  const tipPoint = landmarks[tip];
-  const pipPoint = landmarks[pip];
-  if (!tipPoint || !pipPoint) return false;
-  return tipPoint.y < pipPoint.y;
-}
-
-function isOpenPalm(landmarks: NonNullable<GestureTelemetry["landmarks"]>): boolean {
-  if (landmarks.length < 21) return false;
-  return (
-    isFingerExtended(landmarks, 8, 6) &&
-    isFingerExtended(landmarks, 12, 10) &&
-    isFingerExtended(landmarks, 16, 14) &&
-    isFingerExtended(landmarks, 20, 18)
-  );
+function formatPoseLabel(pose?: GestureTelemetry["pose"]): string {
+  if (pose === "phone-hand") return "打电话";
+  if (pose === "fist") return "握拳";
+  if (pose === "pinch") return "捏合";
+  if (pose === "thumbs-up") return "竖起拇指";
+  if (pose === "open-palm") return "张开手掌";
+  if (pose === "v-sign") return "V 手势";
+  if (pose === "pointing") return "单指指向";
+  return "未知";
 }
 
 function formatStatus(
@@ -55,13 +56,16 @@ export function GestureShowcase({
   onStatusChange,
   onTelemetry,
   onPinchDetected,
-  onOpenPalmHold
+  onOpenPalmHold,
+  onDiagnosticsChange,
+  showDiagnostics = true
 }: GestureShowcaseProps) {
   const [enabled, setEnabled] = useState(false);
   const [status, setStatus] = useState("尚未启动手势识别。");
   const [telemetry, setTelemetry] = useState<GestureTelemetry | null>(null);
   const openPalmStartAtRef = useRef<number | null>(null);
   const openPalmLatchedRef = useRef(false);
+  const lastDiagnosticsSignatureRef = useRef("");
 
   useEffect(() => {
     if (!enabled) {
@@ -108,7 +112,7 @@ export function GestureShowcase({
       openPalmLatchedRef.current = false;
       return;
     }
-    if (!isOpenPalm(telemetry.landmarks)) {
+    if (telemetry.pose !== "open-palm") {
       openPalmStartAtRef.current = null;
       openPalmLatchedRef.current = false;
       return;
@@ -130,8 +134,23 @@ export function GestureShowcase({
     }
     const pinch = telemetry.pinchDistance;
     const pinchText = pinch === undefined ? "-" : pinch.toFixed(4);
-    return `source=${telemetry.source} | state=${telemetry.state} | pinch=${pinchText}`;
+    return `source=${telemetry.source} | state=${telemetry.state} | pose=${formatPoseLabel(telemetry.pose)} | pinch=${pinchText}`;
   }, [telemetry]);
+
+  useEffect(() => {
+    const snapshot = {
+      enabled,
+      status,
+      poseLabel: formatPoseLabel(telemetry?.pose),
+      telemetrySummary,
+      detail: telemetry?.detail ?? "暂无",
+      landmarkCount: telemetry?.landmarks?.length ?? 0
+    };
+    const signature = JSON.stringify(snapshot);
+    if (signature === lastDiagnosticsSignatureRef.current) return;
+    lastDiagnosticsSignatureRef.current = signature;
+    onDiagnosticsChange?.(snapshot);
+  }, [enabled, onDiagnosticsChange, status, telemetry, telemetrySummary]);
 
   return (
     <section className="gesture-showcase" data-testid="gesture-showcase">
@@ -139,17 +158,21 @@ export function GestureShowcase({
         <p className="gesture-showcase__eyebrow">手势识别</p>
         <h3>独立测试摄像头与手势状态</h3>
       </div>
+      <p className="gesture-showcase__hint">当前可控手势：打电话开始，点赞继续/确认，捏合选择/打开，单指高亮，握拳关闭。</p>
       <p className="gesture-showcase__status">{status}</p>
       <div className="gesture-showcase__actions">
         <button type="button" onClick={() => setEnabled((prev) => !prev)}>
           {enabled ? "停止手势识别" : "启动手势识别"}
         </button>
       </div>
-      <div className="gesture-showcase__diag">
-        <p>当前摘要：{telemetrySummary}</p>
-        <p>最近详情：{telemetry?.detail ?? "暂无"}</p>
-        <p>关键点数：{telemetry?.landmarks?.length ?? 0}</p>
-      </div>
+      {showDiagnostics && (
+        <div className="gesture-showcase__diag">
+          <p>当前手势：{formatPoseLabel(telemetry?.pose)}</p>
+          <p>当前摘要：{telemetrySummary}</p>
+          <p>最近详情：{telemetry?.detail ?? "暂无"}</p>
+          <p>关键点数：{telemetry?.landmarks?.length ?? 0}</p>
+        </div>
+      )}
     </section>
   );
 }

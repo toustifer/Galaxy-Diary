@@ -1,6 +1,7 @@
 import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
 import type { GestureEngine, GestureTelemetry, HandPoint } from "./gestureEngine";
 import { acquireCameraStream, releaseCameraStream } from "./cameraStream";
+import { classifyHandPose } from "./classifyHandPose";
 
 const MODEL_ASSET_PATH = "/mediapipe/models/hand_landmarker.task";
 const WASM_PATH = "/mediapipe/wasm";
@@ -64,11 +65,13 @@ export class MediaPipePinchEngine implements GestureEngine {
           y: point.y,
           z: point.z
         }));
+        const pose = classifyHandPose(landmarks, pinchDistance);
         onTelemetry?.({
           source: "mediapipe",
           state: "tracking",
           pinchDistance,
           landmarks,
+          pose,
           at: Date.now()
         });
         const cooldownMs = 1200;
@@ -89,6 +92,7 @@ export class MediaPipePinchEngine implements GestureEngine {
               state: "pinch-detected",
               pinchDistance,
               landmarks,
+              pose: "pinch",
               detail: `pinch_hold_ms=${Math.round(heldForMs)}`,
               at: Date.now()
             });
@@ -104,6 +108,7 @@ export class MediaPipePinchEngine implements GestureEngine {
         onTelemetry?.({
           source: "mediapipe",
           state: "no-hand",
+          pose: "unknown",
           detail: "No hand detected in frame.",
           at: Date.now()
         });

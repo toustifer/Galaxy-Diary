@@ -3,6 +3,7 @@ import type { MemoryEntry } from "../domain/memoryEntry";
 export const seededEntries: MemoryEntry[] = [
   {
     id: "seed-1",
+    artifactKind: "diary-star",
     createdAt: "2026-04-07T07:15:00.000Z",
     rawTranscript: "Morning commute, my neighbor shared his umbrella and we both smiled.",
     memoryTitle: "Shared umbrella start",
@@ -13,6 +14,7 @@ export const seededEntries: MemoryEntry[] = [
   },
   {
     id: "seed-2",
+    artifactKind: "future-comet",
     createdAt: "2026-04-08T21:42:00.000Z",
     rawTranscript: "Got a surprise call from my sister while brewing tea.",
     memoryTitle: "Sister call over tea",

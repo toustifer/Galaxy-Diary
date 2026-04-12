@@ -16,6 +16,7 @@ describe("MemoryRepository", () => {
     const repo = new MemoryRepository();
     repo.save({
       id: "a",
+      artifactKind: "diary-star",
       createdAt: "2026-04-09T12:00:00.000Z",
       rawTranscript: "first",
       memoryTitle: "A",
@@ -26,6 +27,7 @@ describe("MemoryRepository", () => {
     });
     repo.save({
       id: "b",
+      artifactKind: "future-comet",
       createdAt: "2026-04-10T12:00:00.000Z",
       rawTranscript: "second",
       memoryTitle: "B",

@@ -1,3 +1,5 @@
+import type { HandPose } from "./classifyHandPose";
+
 export type HandPoint = {
   x: number;
   y: number;
@@ -9,6 +11,7 @@ export type GestureTelemetry = {
   state: "tracking" | "no-hand" | "pinch-detected" | "fallback";
   pinchDistance?: number;
   landmarks?: HandPoint[];
+  pose?: HandPose;
   detail?: string;
   at: number;
 };
